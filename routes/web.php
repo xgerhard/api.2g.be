@@ -1,31 +1,19 @@
 <?php
 
-/*
-|--------------------------------------------------------------------------
-| Web Routes
-|--------------------------------------------------------------------------
-|
-| Here is where you can register web routes for your application. These
-| routes are loaded by the RouteServiceProvider within a group which
-| contains the "web" middleware group. Now create something great!
-|
-*/
-Route::get('/oauth/{service}', 'OAuthController@OAuthHandler');
+use App\Http\Controllers\ChannelController;
+use App\Http\Controllers\ConnectController;
+use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
-});
+Route::view('/', 'home')->name('home');
 
-Route::group(['prefix' => 'twitch'], function()
-{
-    Route::get('/', function() { echo 'Twitch'; });
-    Route::get('followage/{channel?}/{user?}', 'TwitchController@followAge');
-    Route::get('recentfollower/{channel?}', 'TwitchController@recentFollower');
-});
+Route::view('/connect', 'connect')->name('connect');
+Route::get('/connect/twitch', [ConnectController::class, 'redirect'])->name('connect.twitch');
+Route::get('/connect/twitch/callback', [ConnectController::class, 'callback'])->name('connect.callback');
 
-Route::group(['prefix' => 'games'], function()
-{
-    Route::get('/', function() { echo 'Games'; });
-    Route::get('apex/info', function() { return view('apex.info'); });
-    Route::get('apex', ['uses' => 'GamesController@run', 'game' => 'apex']);
+Route::middleware('auth')->group(function () {
+    Route::get('/channels', [ChannelController::class, 'index'])->name('channels');
+    Route::post('/channels', [ChannelController::class, 'store'])->name('channels.store');
+    Route::delete('/channels', [ChannelController::class, 'disconnect'])->name('channels.disconnect');
+    Route::delete('/channels/{connection}', [ChannelController::class, 'destroy'])->name('channels.destroy');
+    Route::post('/channels/{connection}/token', [ChannelController::class, 'resetToken'])->name('channels.token');
 });

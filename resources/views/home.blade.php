@@ -1,0 +1,100 @@
+@php($connections = auth()->user()?->connections->sortBy('broadcaster_name', SORT_NATURAL | SORT_FLAG_CASE)->values() ?? collect())
+<x-layout title="Twitch data for chat bots">
+    <h1>Twitch data for your chat bot</h1>
+    <p>Endpoints for commands in Nightbot, Fossabot and other bots. Every answer is one line of plain text.</p>
+
+    @foreach (config('commands') as $name => $command)
+        <section class="card">
+            <div class="row">
+                <h2>{{ $command['title'] }}</h2>
+                <span class="badge">Twitch login required</span>
+            </div>
+            <p>{{ $command['description'] }}</p>
+            <code class="block">GET /{{ strtok($command['other'], '?') }}</code>
+            <p class="muted">
+                Optional:
+                @foreach ($command['options'] as $option => $value)
+                    <code>{{ $option }}</code> ({{ $value }}){{ $loop->last ? '' : ', ' }}
+                @endforeach
+            </p>
+            @if ($connections->isNotEmpty())
+                <button type="button" data-command="{{ $name }}" aria-label="Get command for {{ $command['title'] }}">Get command</button>
+            @elseif (auth()->check())
+                <a class="button" href="{{ route('channels') }}">Pick a channel first</a>
+            @else
+                <a class="button" href="{{ route('connect') }}" aria-label="Connect to use {{ $command['title'] }}">Connect</a>
+            @endif
+        </section>
+    @endforeach
+
+    <p class="muted">Why log in? Twitch only shares followers and viewers with the streamer and their mods. You log in once and get a token per channel.</p>
+
+    @if ($connections->isNotEmpty())
+        <dialog id="dialog" aria-labelledby="dialog-title">
+            <h2 id="dialog-title"></h2>
+            <p class="muted" id="help"></p>
+            <label class="field">Bot
+                <select id="bot">
+                    <option value="nightbot">Nightbot</option>
+                    <option value="fossabot">Fossabot</option>
+                    <option value="other">Other</option>
+                </select>
+            </label>
+            <label class="field">Channel
+                <select id="channel">
+                    @foreach ($connections as $connection)
+                        <option value="{{ $connection->token }}">{{ $connection->broadcaster_name }}</option>
+                    @endforeach
+                </select>
+            </label>
+            <code class="block" id="output"></code>
+            <p class="muted">The token is hidden so you can do this on stream, the copy button includes it.</p>
+            <div class="actions">
+                <button type="button" id="copy">Copy</button>
+                <button type="button" class="plain" id="close">Close</button>
+            </div>
+        </dialog>
+        <script>
+            const commands = @js(config('commands'));
+            const site = @js(url('/'));
+            const help = {
+                nightbot: 'Paste this in the chat of the channel.',
+                fossabot: 'Add a command in the Fossabot dashboard and paste this as the response.',
+                other: 'Replace {channel} and {user}, if they are in the url, with the variables of your bot.',
+            };
+            const [dialog, title, helpText, bot, channel, output, copy] = ['dialog', 'dialog-title', 'help', 'bot', 'channel', 'output', 'copy'].map((id) => document.getElementById(id));
+            let name;
+
+            const build = (token) => {
+                const path = commands[name][bot.value];
+                const url = `${site}/${path}${path.includes('?') ? '&' : '?'}token=${token}`;
+
+                return { nightbot: `!commands add !${name} $(urlfetch ${url})`, fossabot: `$(customapi ${url})`, other: url }[bot.value];
+            };
+            const update = () => {
+                helpText.textContent = help[bot.value];
+                output.textContent = build('••••••••');
+                copy.textContent = 'Copy';
+            };
+
+            document.querySelectorAll('[data-command]').forEach((button) => button.addEventListener('click', () => {
+                name = button.dataset.command;
+                title.textContent = commands[name].title;
+                update();
+                dialog.showModal();
+            }));
+            [bot, channel].forEach((select) => select.addEventListener('change', update));
+            document.getElementById('close').addEventListener('click', () => dialog.close());
+            copy.addEventListener('click', async () => {
+                try {
+                    await navigator.clipboard.writeText(build(channel.value));
+                    copy.textContent = 'Copied';
+                } catch {
+                    // No clipboard access: show the token and select everything, to copy by hand.
+                    output.textContent = build(channel.value);
+                    getSelection().selectAllChildren(output);
+                }
+            });
+        </script>
+    @endif
+</x-layout>
