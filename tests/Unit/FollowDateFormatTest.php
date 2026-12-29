@@ -19,6 +19,7 @@ class FollowDateFormatTest extends TestCase
     public static function formats(): array
     {
         return [
+            ['datewd', '2024-10-15 (115 Weeks, 1 Day)'],
             ['mwdhms', '2 years, 2 months, 2 weeks, 1 hour, 29 minutes, 55 seconds'],
             ['ymwdhis', '2 years, 2 months, 2 weeks, 1 hour, 29 minutes, 55 seconds'],
             ['ymwd', '2 years, 2 months, 2 weeks'],

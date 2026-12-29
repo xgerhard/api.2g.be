@@ -11,6 +11,7 @@ Route::get('/connect/twitch', [ConnectController::class, 'redirect'])->name('con
 Route::get('/connect/twitch/callback', [ConnectController::class, 'callback'])->name('connect.callback');
 
 Route::middleware('auth')->group(function () {
+    Route::post('/logout', [ConnectController::class, 'logout'])->name('logout');
     Route::get('/channels', [ChannelController::class, 'index'])->name('channels');
     Route::post('/channels', [ChannelController::class, 'store'])->name('channels.store');
     Route::delete('/channels', [ChannelController::class, 'disconnect'])->name('channels.disconnect');

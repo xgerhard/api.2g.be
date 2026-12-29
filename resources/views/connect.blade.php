@@ -1,7 +1,7 @@
 <x-layout title="Connect with Twitch">
     <h1>Connect with Twitch</h1>
-    <p>How do you want to log in?</p>
-    <div class="choices">
+    <p class="lead">How do you want to log in?</p>
+    <div class="grid even">
         <div class="card">
             <h2>I'm the streamer</h2>
             <p class="muted">Connects your own channel. The best choice, the commands keep working when mods come and go.</p>

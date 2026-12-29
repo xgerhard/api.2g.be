@@ -65,6 +65,18 @@ class ConnectController extends Controller
         });
     }
 
+    /**
+     * Only ends the browser session, channels and tokens keep working
+     */
+    public function logout(Request $request): RedirectResponse
+    {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('home')->with('message', 'Logged out.');
+    }
+
     private function back(string $message): RedirectResponse
     {
         return redirect()->route('connect')->with('message', $message);

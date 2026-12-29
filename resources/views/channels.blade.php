@@ -1,6 +1,8 @@
 <x-layout title="My channels">
     <h1>My channels</h1>
 
+    <div class="grid">
+    <div>
     @if ($connections->isNotEmpty())
         <p>These channels are ready to use. <a href="{{ route('home') }}">Get your commands</a></p>
         <div class="card">
@@ -25,6 +27,7 @@
     @else
         <p>No channels connected yet.</p>
     @endif
+    </div>
 
     <section class="card">
         <h2>Add channels</h2>
@@ -76,6 +79,7 @@
             <p style="margin: .75rem 0 0"><a href="{{ route('connect.twitch') }}">Connect my own channel</a></p>
         @endunless
     </section>
+    </div>
 
     <details class="card">
         <summary>Disconnect everything</summary>

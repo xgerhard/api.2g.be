@@ -31,7 +31,7 @@ class ConnectTest extends TestCase
     public function test_streamer_connects_and_disconnects(): void
     {
         $this->get('/')->assertOk()->assertSee('href="https://api.2g.be/connect"', false)->assertDontSee('Get command')->assertSee('first 1000 people in chat');
-        $this->get('/connect')->assertOk()->assertSee('Log in as mod');
+        $this->get('/connect')->assertOk()->assertSee('Log in as mod')->assertSee('href="https://api.2g.be/connect"  aria-current="page"', false);
         $this->login();
 
         $this->assertAuthenticated();
@@ -94,6 +94,17 @@ class ConnectTest extends TestCase
 
         $this->assertGuest();
         Http::assertNothingSent();
+    }
+
+    public function test_logout_keeps_the_channels(): void
+    {
+        $this->login();
+        $this->get('/')->assertSee('Log out');
+
+        $this->post('/logout')->assertRedirect('/');
+        $this->assertGuest();
+        $this->assertDatabaseCount('channel_connections', 1);
+        $this->get('/')->assertDontSee('Log out');
     }
 
     public function test_guests_cannot_change_connections(): void

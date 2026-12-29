@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Commands\FollowDateFormat;
 use App\Models\ChannelConnection;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -251,6 +253,15 @@ class CommandsTest extends TestCase
         $this->fakeTwitch([self::FOLLOWERS => fn () => throw new \RuntimeException('secret detail')]);
 
         $this->assertReply('/twitch/recentfollower/streamer', 'Error: Something went wrong, please try again later.');
+    }
+
+    public function test_formats_on_the_homepage_are_real(): void
+    {
+        $this->travelTo('2026-12-29 12:00:00');
+
+        foreach (config('commands.followage.options.format.values') as $format => $example) {
+            $this->assertSame($example, new FollowDateFormat($format)->apply(CarbonImmutable::parse('2024-10-15 10:30:05'), CarbonImmutable::now()));
+        }
     }
 
     public function test_removed_endpoints_are_gone(): void

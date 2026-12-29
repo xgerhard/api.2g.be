@@ -1,7 +1,7 @@
 @php($connections = auth()->user()?->connections->sortBy('broadcaster_name', SORT_NATURAL | SORT_FLAG_CASE)->values() ?? collect())
 <x-layout title="Twitch data for chat bots">
     <h1>Twitch data for your chat bot</h1>
-    <p>Endpoints for commands in Nightbot, Fossabot and other bots. Every answer is one line of plain text.</p>
+    <p class="lead">Endpoints for commands in Nightbot, Fossabot and other bots. Every answer is one line of plain text.</p>
 
     @foreach (config('commands') as $name => $command)
         <section class="card">
@@ -14,12 +14,25 @@
                 <x-warning>{{ $command['note'] }}</x-warning>
             @endisset
             <code class="block">GET /{{ strtok($command['other'], '?') }}</code>
-            <p class="muted">
-                Optional:
-                @foreach ($command['options'] as $option => $value)
-                    <code>{{ $option }}</code> ({{ $value }}){{ $loop->last ? '' : ', ' }}
-                @endforeach
-            </p>
+            <details class="parameters">
+                <summary>Optional parameters <span class="muted">{{ implode(', ', array_keys($command['options'])) }}</span></summary>
+                <dl class="options">
+                    @foreach ($command['options'] as $option => $details)
+                        <dt><code>{{ $option }}</code></dt>
+                        <dd>
+                            <p>{{ $details['description'] }}</p>
+                            @isset($details['values'])
+                                <dl class="values">
+                                    @foreach ($details['values'] as $value => $result)
+                                        <div><dt><code>{{ $value }}</code></dt><dd>{{ $result }}</dd></div>
+                                    @endforeach
+                                </dl>
+                            @endisset
+                            <p class="muted">Example: <code>{{ $details['example'] }}</code></p>
+                        </dd>
+                    @endforeach
+                </dl>
+            </details>
             @if ($connections->isNotEmpty())
                 <button type="button" data-command="{{ $name }}" aria-label="Get command for {{ $command['title'] }}">Get command</button>
             @elseif (auth()->check())
@@ -30,6 +43,7 @@
         </section>
     @endforeach
 
+    <p class="muted">Add parameters to the end of the url with <code>&amp;</code>, for example <code>&amp;timezone=Europe/Amsterdam</code>.</p>
     <p class="muted">Why log in? Twitch only shares followers and viewers with the streamer and their mods. You log in once and get a token per channel.</p>
 
     @if ($connections->isNotEmpty())
@@ -94,6 +108,15 @@
             }));
             [bot, channel].forEach((select) => select.addEventListener('change', update));
             document.getElementById('close').addEventListener('click', () => dialog.close());
+            dialog.addEventListener('click', (e) => {
+                // The backdrop belongs to the dialog, and so does its padding, so check the position too.
+                const box = dialog.getBoundingClientRect();
+                const inside = e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom;
+
+                if (e.target === dialog && ! inside) {
+                    dialog.close();
+                }
+            });
             // People click the command to select it, but that would copy the hidden token.
             output.addEventListener('click', () => copy.click());
             copy.addEventListener('click', async () => {
