@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Sentry\Event;
 use Sentry\Options;
@@ -12,25 +13,30 @@ use Tests\TestCase;
 
 class SentryTest extends TestCase
 {
-    /** @var string[] */
+    /** @var Event[] */
     private array $sent = [];
 
     protected function setUp(): void
     {
+        // Has to be there while the app starts, otherwise Sentry doesn't collect the request.
+        $_SERVER['SENTRY_LARAVEL_DSN'] = 'https://key@sentry.invalid/1';
         parent::setUp();
 
         $scrub = config('sentry.before_send');
-        config([
-            'sentry.dsn' => 'https://key@sentry.invalid/1',
-            // Returning null keeps the event from being sent.
-            'sentry.before_send' => function (Event $event) use ($scrub) {
-                $this->sent[] = (new PayloadSerializer(new Options))->serialize($scrub($event));
+        config(['sentry.before_send' => function (Event $event) use ($scrub) {
+            $this->sent[] = $scrub($event);
 
-                return null;
-            },
-        ]);
+            // Returning null keeps the event from being sent.
+            return null;
+        }]);
         $this->app->forgetInstance(HubInterface::class);
         SentrySdk::setCurrentHub($this->app->make(HubInterface::class));
+    }
+
+    protected function tearDown(): void
+    {
+        unset($_SERVER['SENTRY_LARAVEL_DSN']);
+        parent::tearDown();
     }
 
     public function test_tokens_are_not_sent_and_repeated_errors_are_limited(): void
@@ -39,16 +45,22 @@ class SentryTest extends TestCase
         Schema::drop('channel_connections');
 
         for ($i = 0; $i < 12; $i++) {
-            $this->get("/twitch/followage/streamer/viewer?format=days&token={$token}")
+            Log::warning("Log line with {$token}");
+            $this->withHeader('X-Test', $token)
+                ->get("/twitch/followage/streamer/{$token}?format=days&code=abc&token={$token}")
                 ->assertOk()
                 ->assertContent('Error: Something went wrong, please try again later.');
         }
 
         $this->assertCount(10, $this->sent);
-        $this->assertStringContainsString('QueryException', $this->sent[0]);
-        $this->assertStringContainsString('format=days', $this->sent[0]);
-        $this->assertStringContainsString('[filtered]', $this->sent[0]);
-        $this->assertStringNotContainsString($token, implode($this->sent));
+
+        $event = $this->sent[0];
+        $url = $event->getRequest()['url'];
+        $this->assertStringContainsString('/twitch/followage/streamer/[filtered]?format=days', $url);
+        $this->assertStringNotContainsString('abc', $url);
+        $this->assertStringContainsString('channel_connections', $event->getExceptions()[0]->getValue());
+        $this->assertNotEmpty($event->getBreadcrumbs());
+        $this->assertStringNotContainsString($token, (new PayloadSerializer(new Options))->serialize($event));
     }
 
     public function test_expected_chat_errors_are_not_reported(): void

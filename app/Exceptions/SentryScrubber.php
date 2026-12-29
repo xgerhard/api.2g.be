@@ -6,7 +6,7 @@ use Sentry\Breadcrumb;
 use Sentry\Event;
 
 /**
- * Keeps tokens out of Sentry. They are in urls, but also in the message of a failed query and in function arguments.
+ * Removes tokens from what config/sentry.php can't leave out, like the message of a failed query.
  */
 class SentryScrubber
 {
@@ -16,10 +16,6 @@ class SentryScrubber
 
         foreach ($event->getExceptions() as $exception) {
             $exception->setValue(self::clean($exception->getValue()));
-
-            foreach ($exception->getStacktrace()?->getFrames() ?? [] as $frame) {
-                $frame->setVars([]);
-            }
         }
 
         $event->setBreadcrumb(array_map(fn (Breadcrumb $crumb) => new Breadcrumb(

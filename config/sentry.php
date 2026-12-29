@@ -2,17 +2,23 @@
 
 use App\Exceptions\SentryScrubber;
 
-// Only what differs from the defaults of the package: errors only, no tracing or logs.
 return [
 
     // Empty turns Sentry off.
     'dsn' => env('SENTRY_LARAVEL_DSN'),
 
-    'traces_sample_rate' => null,
-    'enable_logs' => false,
-    'send_default_pii' => false,
-    'max_request_body_size' => 'none',
+    'data_collection' => [
+        'user_info' => false,
+        'cookies' => ['mode' => 'off'],
+        'http_headers' => ['mode' => 'off'],
+        'http_bodies' => [],
+        // Values of other parameters are filtered.
+        'url_query_params' => ['mode' => 'allowList', 'terms' => ['format', 'timezone', 'notext', 'exclude']],
+        'database_query_data' => false,
+        'stack_frame_variables' => false,
+    ],
 
+    // Tokens can also be in error messages, logs and url paths.
     'before_send' => [SentryScrubber::class, 'scrub'],
 
 ];
