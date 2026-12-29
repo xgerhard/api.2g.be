@@ -10,7 +10,7 @@ use App\Twitch\Twitch;
 use App\Twitch\TwitchUser;
 
 /**
- * The channel that belongs to ?token=, and the {user} of the url or else who the bot says used the command.
+ * The {channel} of the url, which has to match ?token=, and the {user} of the url or else who the bot says used the command.
  */
 class CommandInput
 {
@@ -18,7 +18,7 @@ class CommandInput
     public function __construct(private Twitch $twitch) {}
 
     /**
-     * The {channel} in the url is only there for the bots, the token decides which channel may be read
+     * The token decides which channel may be read, the {channel} in the url has to be the same one
      */
     public function channel(): ChannelConnection
     {
@@ -28,10 +28,23 @@ class CommandInput
             throw new NotConnected;
         }
 
-        return ChannelConnection::with('user')
+        $connection = ChannelConnection::with('user')
             ->where('token', $token)
             ->whereRelation('user', 'refresh_token', '!=', null)
             ->first() ?? throw new NotConnected;
+
+        $name = $this->clean(request()->route('channel'));
+
+        if ($name === '') {
+            throw new CommandException('Error: Channel parameter missing.');
+        }
+
+        // Another name can still be the same channel, after a rename or if the display name isn't the login.
+        if ($name !== $this->clean($connection->broadcaster_name) && $this->find($name, 'channel')->id !== $connection->broadcaster_id) {
+            throw new CommandException('Error: This token is for another channel.');
+        }
+
+        return $connection;
     }
 
     public function user(): TwitchUser
@@ -55,8 +68,13 @@ class CommandInput
             return $bot->user;
         }
 
+        return $this->find($name, 'user');
+    }
+
+    private function find(string $name, string $parameter): TwitchUser
+    {
         if (! preg_match('/^[a-z0-9_]{1,25}$/D', $name)) {
-            throw new CommandException('Error: Invalid user.');
+            throw new CommandException("Error: Invalid {$parameter}.");
         }
 
         return $this->twitch->findUser($name);

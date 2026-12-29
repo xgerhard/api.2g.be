@@ -6,7 +6,7 @@ Twitch only shares followers and viewers with the streamer and their mods. One o
 
 ## Endpoints
 
-Everything answers in plain text. Every request needs `?token=`, which decides the channel; `:channel` in the url is only kept so older commands stay recognizable and is otherwise ignored. Nightbot and Fossabot send along who used the command, so `:user` can be left out there.
+Everything answers in plain text. Every request needs `?token=`, and `:channel` has to be the channel of that token. Nightbot and Fossabot send along who used the command, so `:user` can be left out there.
 
 | Endpoint | Options |
 |---|---|

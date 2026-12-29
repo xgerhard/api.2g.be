@@ -71,10 +71,13 @@ class CommandsTest extends TestCase
     public static function badInput(): array
     {
         return [
-            ['/twitch/followage', 'Error: User parameter missing.'],
+            ['/twitch/followage', 'Error: Channel parameter missing.'],
+            ['/twitch/randomviewer', 'Error: Channel parameter missing.'],
+            ['/twitch/randomviewer/%E6%97%A5%E6%9C%AC', 'Error: Invalid channel.'],
+            ['/twitch/randomviewer/viewer', 'Error: This token is for another channel.'],
             ['/twitch/followage/streamer', 'Error: User parameter missing.'],
-            ['/twitch/followage/$(channel)/$(touser)', 'Error: User parameter missing.'],
-            ['/twitch/followage/{channel}/{user}', 'Error: User parameter missing.'],
+            ['/twitch/followage/streamer/$(touser)', 'Error: User parameter missing.'],
+            ['/twitch/followage/{channel}/{user}', 'Error: Channel parameter missing.'],
             ['/twitch/followage/streamer/%E6%97%A5%E6%9C%AC', 'Error: Invalid user.'],
             ['/twitch/followage/streamer/abcdefghijklmnopqrstuvwxyz', 'Error: Invalid user.'],
             ['/twitch/followage/streamer/nobody', 'Error: User not found: nobody.'],
@@ -90,7 +93,7 @@ class CommandsTest extends TestCase
         $this->connect('100');
         $this->fakeTwitch([self::FOLLOWERS => Http::response($this->follow('2026-12-27T12:00:00Z'))]);
 
-        $this->assertReply('/twitch/followage?format=days', 'Viewer has been following Streamer for 2 days');
+        $this->assertReply('/twitch/followage/streamer?format=days', 'Viewer has been following Streamer for 2 days');
         $this->assertReply('/twitch/followage/streamer/viewer?format=days', 'Viewer has been following Streamer for 2 days');
         $this->assertSame(0, $this->sentTo('helix/users'));
 
@@ -103,7 +106,7 @@ class CommandsTest extends TestCase
         $this->connect('100');
         $this->fakeTwitch([self::FOLLOWERS => Http::response($this->follow('2026-12-27T12:00:00Z'))]);
 
-        $this->assertReply('/twitch/followage?format=days', '日本 has been following Streamer for 2 days', [
+        $this->assertReply('/twitch/followage/streamer?format=days', '日本 has been following Streamer for 2 days', [
             'x-fossabot-message-userprovider' => 'twitch',
             'x-fossabot-message-userproviderid' => '200',
             'x-fossabot-message-userlogin' => 'viewer',
@@ -145,7 +148,7 @@ class CommandsTest extends TestCase
     public function test_token_is_required_and_only_opens_its_own_channel(): void
     {
         $this->connect('100');
-        $this->connect('700', '700');
+        $this->connect('700', '700')->connections()->update(['broadcaster_name' => 'Other']);
         $this->fakeTwitch([self::FOLLOWERS => fn (Request $request) => Http::response(['data' => [['user_name' => "Follower of {$request['broadcaster_id']}"]]])]);
 
         foreach (['', 'wrong', '%00', 'bot-10'] as $token) {
@@ -157,7 +160,22 @@ class CommandsTest extends TestCase
         Http::assertNothingSent();
 
         $this->assertReply('/twitch/recentfollower/streamer', 'Follower of 100');
-        $this->assertReply('/twitch/recentfollower/streamer', 'Follower of 700', token: 'bot-700');
+        $this->assertReply('/twitch/recentfollower/other', 'Follower of 700', token: 'bot-700');
+        $this->assertReply('/twitch/recentfollower/streamer', 'Error: This token is for another channel.', token: 'bot-700');
+    }
+
+    public function test_channel_can_be_renamed_and_is_only_looked_up_when_the_name_differs(): void
+    {
+        $user = $this->connect('100');
+        $this->fakeTwitch([self::FOLLOWERS => Http::response(['data' => [['user_name' => 'New']]])]);
+
+        $this->assertReply('/twitch/recentfollower/STREAMER', 'New');
+        $this->assertSame(0, $this->sentTo('helix/users'));
+
+        $user->connections()->update(['broadcaster_name' => 'OldName']);
+        $this->assertReply('/twitch/recentfollower/streamer', 'New');
+        $this->assertReply('/twitch/recentfollower/streamer', 'New');
+        $this->assertSame(1, $this->sentTo('helix/users'));
     }
 
     public function test_former_mod_cannot_read_data_cached_for_the_streamer(): void
