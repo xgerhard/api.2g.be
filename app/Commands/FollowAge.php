@@ -33,6 +33,10 @@ class FollowAge
             return $textless ? $joke : "{$user->displayName} has been following {$channel->broadcaster_name} since {$joke}";
         }
 
+        if ($user->id === $channel->broadcaster_id) {
+            return "{$user->displayName} can't follow their own channel";
+        }
+
         $followedAt = $this->twitch->followedAt($channel, $user);
 
         if (! $followedAt) {

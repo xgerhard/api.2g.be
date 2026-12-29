@@ -50,6 +50,15 @@ class CommandsTest extends TestCase
         $this->assertSame(1, $this->sentTo('helix/users'));
     }
 
+    public function test_streamer_cannot_follow_their_own_channel(): void
+    {
+        $this->connect('100');
+        $this->fakeTwitch();
+
+        $this->assertReply('/twitch/followage/streamer/streamer', "Streamer can't follow their own channel");
+        $this->assertSame(0, $this->sentTo('followers'));
+    }
+
     public function test_not_following_is_only_cached_shortly(): void
     {
         $this->connect('100');
