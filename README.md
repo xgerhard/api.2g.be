@@ -45,6 +45,8 @@ Needs PHP 8.4 and MySQL. Use a new, empty database: the tables of the old versio
 3. Run `composer install --no-dev`, `php artisan key:generate` and `php artisan migrate`.
 4. Add a cron job, Twitch requires apps to check stored logins every hour: `* * * * * php /path/to/artisan schedule:run`
 
+Optional: set `SENTRY_LARAVEL_DSN` to get errors in [Sentry](https://sentry.io), test it with `php artisan sentry:test`. Tokens are filtered out, the same error is reported at most 10 times an hour.
+
 Keep `APP_KEY` safe: the stored Twitch logins are encrypted with it, a new key means everyone has to reconnect.
 
 Tests: `composer test`
