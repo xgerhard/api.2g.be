@@ -30,7 +30,7 @@ class ConnectTest extends TestCase
 
     public function test_streamer_connects_and_disconnects(): void
     {
-        $this->get('/')->assertOk()->assertSee('href="https://api.2g.be/connect"', false)->assertDontSee('Get command');
+        $this->get('/')->assertOk()->assertSee('href="https://api.2g.be/connect"', false)->assertDontSee('Get command')->assertSee('first 1000 people in chat');
         $this->get('/connect')->assertOk()->assertSee('Log in as mod');
         $this->login();
 

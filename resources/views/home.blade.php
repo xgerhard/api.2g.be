@@ -10,6 +10,9 @@
                 <span class="badge">Twitch login required</span>
             </div>
             <p>{{ $command['description'] }}</p>
+            @isset($command['note'])
+                <x-warning>{{ $command['note'] }}</x-warning>
+            @endisset
             <code class="block">GET /{{ strtok($command['other'], '?') }}</code>
             <p class="muted">
                 Optional:
@@ -47,10 +50,8 @@
                     @endforeach
                 </select>
             </label>
-            <p class="warning">
-                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17h.01"/></svg>
-                <span><strong>Never paste this in chat.</strong> Everyone would see your token.</span>
-            </p>
+            <x-warning id="note" hidden></x-warning>
+            <x-warning><strong>Never paste this in chat.</strong> Everyone would see your token.</x-warning>
             <code class="block" id="output" style="cursor: pointer"></code>
             <p class="muted">Click the command or the button to copy it. The token is hidden so you can do this on stream, but it is copied along.</p>
             <div class="actions">
@@ -67,6 +68,7 @@
                 other: 'Replace {channel} and {user}, if they are in the url, with the variables of your bot.',
             };
             const [dialog, title, helpText, bot, channel, output, copy] = ['dialog', 'dialog-title', 'help', 'bot', 'channel', 'output', 'copy'].map((id) => document.getElementById(id));
+            const note = document.getElementById('note');
             let name;
 
             const build = (token) => {
@@ -85,6 +87,8 @@
             document.querySelectorAll('[data-command]').forEach((button) => button.addEventListener('click', () => {
                 name = button.dataset.command;
                 title.textContent = commands[name].title;
+                note.hidden = ! commands[name].note;
+                note.querySelector('span').textContent = commands[name].note ?? '';
                 update();
                 dialog.showModal();
             }));

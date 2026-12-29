@@ -172,21 +172,21 @@ class CommandsTest extends TestCase
         $this->assertSame(['bot-100'], ChannelConnection::pluck('token')->all());
     }
 
-    public function test_random_viewer_skips_bots_streamer_and_excluded(): void
+    public function test_random_viewer_skips_bots_and_excluded(): void
     {
         $this->connect('100');
-        $chatter = fn (string $name) => ['user_id' => $name === 'Streamer' ? '100' : '200', 'user_login' => strtolower($name), 'user_name' => $name];
-        $this->fakeTwitch([self::CHATTERS => Http::sequence()
-            ->push(['data' => array_map($chatter, ['Nightbot', 'Streamer', 'MyBot', '12345']), 'pagination' => ['cursor' => 'next']])
-            ->push(['data' => [$chatter('Viewer')], 'pagination' => []]),
-        ]);
+        $chatter = fn (string $name) => ['user_id' => '1', 'user_login' => strtolower($name), 'user_name' => $name];
+        $this->fakeTwitch([self::CHATTERS => Http::response([
+            'data' => array_map($chatter, ['Nightbot', 'Streamer', 'MyBot', '12345']),
+            'pagination' => ['cursor' => 'next'],
+        ])]);
 
         foreach (range(1, 20) as $ignored) {
-            $this->assertReply('/twitch/randomviewer/streamer?exclude=mybot,%2012345', 'Viewer');
+            $this->assertReply('/twitch/randomviewer/streamer?exclude=mybot,%2012345', 'Streamer');
         }
 
-        $this->assertReply('/twitch/randomviewer/streamer?exclude=mybot,12345,viewer', 'No viewers to pick');
-        $this->assertSame(2, $this->sentTo('chatters'));
+        $this->assertReply('/twitch/randomviewer/streamer?exclude=mybot,12345,streamer', 'No viewers to pick');
+        $this->assertSame(1, $this->sentTo('chatters'));
     }
 
     public function test_recent_follower(): void

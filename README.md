@@ -11,7 +11,7 @@ Everything answers in plain text. Every request needs `?token=`, which decides t
 | Endpoint | Options |
 |---|---|
 | `/twitch/followage/:channel/:user` | `format`, `timezone=Europe/Amsterdam`, `notext` |
-| `/twitch/randomviewer/:channel` | `exclude=name,name` (the streamer and known bots are always skipped) |
+| `/twitch/randomviewer/:channel` | `exclude=name,name` (known bots, see `config/bots.php`, are always skipped). Only picks from the first 1000 people in chat |
 | `/twitch/recentfollower/:channel` | `count=5` for the last 5 (max 25), `x=50` for a random one of the last 50 (max 100) |
 
 Followage formats: `mwdhms`, `ymwd`, `monthday`, `months`, `monthsint`, `days`, `daysint`, `datewd`, `dmy`, `mdy`, `dfy`, `ljsfy`, `mdygia`, or a [PHP date format](https://www.php.net/manual/en/datetime.format.php).

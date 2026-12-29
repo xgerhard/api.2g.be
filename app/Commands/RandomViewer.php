@@ -6,7 +6,7 @@ use App\Twitch\Twitch;
 use Illuminate\Http\Request;
 
 /**
- * Never picks the streamer or known bots, ?exclude=name,name skips more
+ * Never picks the bots in config/bots.php, ?exclude=name,name skips more
  */
 class RandomViewer
 {

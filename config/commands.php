@@ -14,7 +14,8 @@ return [
 
     'randomviewer' => [
         'title' => 'Random viewer',
-        'description' => 'Picks someone from chat, never the streamer or a known bot.',
+        'description' => 'Picks someone from chat, known bots are skipped.',
+        'note' => 'Only picks from the first 1000 people in chat.',
         'options' => ['exclude' => 'name,name'],
         'nightbot' => 'twitch/randomviewer/$(channel)',
         'fossabot' => 'twitch/randomviewer/$(channel)',

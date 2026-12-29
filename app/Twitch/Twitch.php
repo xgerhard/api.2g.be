@@ -5,7 +5,6 @@ namespace App\Twitch;
 use App\Exceptions\AccessLost;
 use App\Exceptions\CommandException;
 use App\Exceptions\NotConnected;
-use App\Exceptions\TwitchUnavailable;
 use App\Models\ChannelConnection;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -58,19 +57,19 @@ class Twitch
     }
 
     /**
-     * Everyone connected to the chat except the streamer, also if they aren't talking
+     * The first 1000 people connected to the chat, also if they aren't talking
      *
      * @return array<string, string> login => display name
      */
     public function chatters(ChannelConnection $channel): array
     {
-        // shortcut: first 10,000 chatters, more pages take longer than bots wait. Fill the cache from a job if that matters.
+        // shortcut: one page, 1000 is the most Twitch returns at once. Follow the cursor if bigger chats matter.
         return $this->read($channel, 'chatters', 60, fn () => array_column(
-            array_filter($this->pages('chat/chatters', [
+            $this->helix->get('chat/chatters', [
                 'broadcaster_id' => $channel->broadcaster_id,
                 'moderator_id' => $channel->user->twitch_id,
                 'first' => 1000,
-            ], $channel->user), fn (array $chatter) => $chatter['user_id'] !== $channel->broadcaster_id),
+            ], $channel->user)['data'],
             'user_name',
             'user_login',
         ));
@@ -81,11 +80,21 @@ class Twitch
      */
     public function moderatedChannels(User $user): array
     {
-        return array_column(
-            $this->pages('moderation/channels', ['user_id' => $user->twitch_id, 'first' => 100], $user),
-            'broadcaster_name',
-            'broadcaster_id',
-        );
+        $channels = [];
+        $query = ['user_id' => $user->twitch_id, 'first' => 100];
+
+        // At most 1000 channels.
+        for ($page = 0; $page < 10; $page++) {
+            $response = $this->helix->get('moderation/channels', $query, $user);
+            array_push($channels, ...$response['data']);
+            $query['after'] = $response['pagination']['cursor'] ?? null;
+
+            if (! $query['after']) {
+                break;
+            }
+        }
+
+        return array_column($channels, 'broadcaster_name', 'broadcaster_id');
     }
 
     /**
@@ -121,32 +130,5 @@ class Twitch
         }
 
         return $followers;
-    }
-
-    private function pages(string $path, array $query, User $user): array
-    {
-        $items = [];
-
-        for ($page = 0; $page < 10; $page++) {
-            try {
-                $response = $this->helix->get($path, $query, $user);
-            } catch (TwitchUnavailable $e) {
-                // Cursors expire when people leave the chat, what we have so far is good enough.
-                if ($page > 0) {
-                    break;
-                }
-
-                throw $e;
-            }
-
-            array_push($items, ...$response['data']);
-            $query['after'] = $response['pagination']['cursor'] ?? null;
-
-            if (! $query['after']) {
-                break;
-            }
-        }
-
-        return $items;
     }
 }
