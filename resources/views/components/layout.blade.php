@@ -31,6 +31,8 @@
         :focus-visible { outline: 3px solid var(--accent-text); outline-offset: 2px; }
         .badge { font-size: .8rem; color: var(--muted); border: 1px solid var(--line); border-radius: 1rem; padding: .05rem .6rem; }
         .message { padding: .75rem 1rem; border-left: 4px solid var(--accent); background: var(--card); margin: 1.25rem 0; }
+        .warning { display: flex; align-items: center; gap: .7rem; font-size: .9rem; padding: .65rem .8rem; border: 1px solid light-dark(#d99a1c, #a87414); border-radius: .4rem; background: light-dark(#fff4d9, #33270f); color: light-dark(#6b4300, #ffd58a); }
+        .warning svg { flex: none; }
         code { font-size: .85rem; overflow-wrap: anywhere; }
         .block { display: block; padding: .6rem .75rem; margin: .6rem 0; border-radius: .35rem; background: var(--bg); }
         summary { cursor: pointer; }

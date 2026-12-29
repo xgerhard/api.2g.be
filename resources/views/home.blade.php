@@ -47,8 +47,12 @@
                     @endforeach
                 </select>
             </label>
-            <code class="block" id="output"></code>
-            <p class="muted">The token is hidden so you can do this on stream, the copy button includes it.</p>
+            <p class="warning">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20L12 3Z"/><path d="M12 10v4M12 17h.01"/></svg>
+                <span><strong>Never paste this in chat.</strong> Everyone would see your token.</span>
+            </p>
+            <code class="block" id="output" style="cursor: pointer"></code>
+            <p class="muted">Click the command or the button to copy it. The token is hidden so you can do this on stream, but it is copied along.</p>
             <div class="actions">
                 <button type="button" id="copy">Copy</button>
                 <button type="button" class="plain" id="close">Close</button>
@@ -58,7 +62,7 @@
             const commands = @js(config('commands'));
             const site = @js(url('/'));
             const help = {
-                nightbot: 'Paste this in the chat of the channel.',
+                nightbot: 'Add a command in the Nightbot dashboard and paste this as the message.',
                 fossabot: 'Add a command in the Fossabot dashboard and paste this as the response.',
                 other: 'Replace {channel} and {user}, if they are in the url, with the variables of your bot.',
             };
@@ -69,11 +73,12 @@
                 const path = commands[name][bot.value];
                 const url = `${site}/${path}${path.includes('?') ? '&' : '?'}token=${token}`;
 
-                return { nightbot: `!commands add !${name} $(urlfetch ${url})`, fossabot: `$(customapi ${url})`, other: url }[bot.value];
+                return { nightbot: `$(urlfetch ${url})`, fossabot: `$(customapi ${url})`, other: url }[bot.value];
             };
             const update = () => {
                 helpText.textContent = help[bot.value];
                 output.textContent = build('••••••••');
+                output.style.userSelect = 'none';
                 copy.textContent = 'Copy';
             };
 
@@ -85,6 +90,8 @@
             }));
             [bot, channel].forEach((select) => select.addEventListener('change', update));
             document.getElementById('close').addEventListener('click', () => dialog.close());
+            // People click the command to select it, but that would copy the hidden token.
+            output.addEventListener('click', () => copy.click());
             copy.addEventListener('click', async () => {
                 try {
                     await navigator.clipboard.writeText(build(channel.value));
@@ -92,6 +99,7 @@
                 } catch {
                     // No clipboard access: show the token and select everything, to copy by hand.
                     output.textContent = build(channel.value);
+                    output.style.userSelect = 'text';
                     getSelection().selectAllChildren(output);
                 }
             });
