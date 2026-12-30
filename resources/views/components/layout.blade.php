@@ -118,6 +118,9 @@
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>Connect
             </a>
         @endauth
+        <a href="mailto:hi@gerhard.dev">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg>Contact
+        </a>
     </nav>
     @auth
         <p class="account muted">Logged in as {{ auth()->user()->display_name }}</p>
