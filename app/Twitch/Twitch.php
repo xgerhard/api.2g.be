@@ -4,6 +4,7 @@ namespace App\Twitch;
 
 use App\Exceptions\AccessLost;
 use App\Exceptions\CommandException;
+use App\Exceptions\LoginExpired;
 use App\Exceptions\NotConnected;
 use App\Models\ChannelConnection;
 use App\Models\User;
@@ -109,9 +110,11 @@ class Twitch
                 // The login itself still works, so this user is no longer a mod here.
                 if ($channel->user->refresh_token !== null && ! $channel->isOwner()) {
                     $channel->delete();
+
+                    throw new NotConnected;
                 }
 
-                throw new NotConnected;
+                throw new LoginExpired;
             }
         });
     }

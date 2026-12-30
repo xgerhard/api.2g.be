@@ -12,7 +12,9 @@ use Tests\TestCase;
 
 class CommandsTest extends TestCase
 {
-    private const NEEDS_TOKEN = 'This command needs a new token. Streamer or mod: api.2g.be/connect';
+    private const NEEDS_TOKEN = 'This command is outdated. Streamer or mod: log in at api.2g.be/connect, then replace this command in your bot with the new one.';
+
+    private const LOGIN_EXPIRED = 'The Twitch login for this command expired. Streamer or mod: log in again at api.2g.be/connect';
 
     private const FOLLOWERS = 'api.twitch.tv/helix/channels/followers*';
 
@@ -268,8 +270,9 @@ class CommandsTest extends TestCase
             self::FOLLOWERS => Http::response([], 401),
         ]);
 
-        $this->assertReply('/twitch/recentfollower/streamer', self::NEEDS_TOKEN);
+        $this->assertReply('/twitch/recentfollower/streamer', self::LOGIN_EXPIRED);
         $this->assertNull($user->refresh()->refresh_token);
+        $this->assertReply('/twitch/recentfollower/streamer', self::LOGIN_EXPIRED);
         $this->assertSame(1, $user->connections()->count());
     }
 

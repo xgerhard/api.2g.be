@@ -4,7 +4,8 @@
     <div class="grid">
     <div>
     @if ($connections->isNotEmpty())
-        <p>These channels are ready to use. <a href="{{ route('home') }}">Get your commands</a></p>
+        <p>Old commands without a token won't work until you replace them in your bot.</p>
+        <p><a class="button" href="{{ route('home') }}">Get your new commands</a></p>
         <div class="card">
             @foreach ($connections as $connection)
                 <div class="row">
