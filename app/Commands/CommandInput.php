@@ -4,6 +4,7 @@ namespace App\Commands;
 
 use App\Bots\BotContext;
 use App\Exceptions\CommandException;
+use App\Exceptions\LoginExpired;
 use App\Exceptions\NotConnected;
 use App\Models\ChannelConnection;
 use App\Twitch\Twitch;
@@ -30,8 +31,11 @@ class CommandInput
 
         $connection = ChannelConnection::with('user')
             ->where('token', $token)
-            ->whereRelation('user', 'refresh_token', '!=', null)
             ->first() ?? throw new NotConnected;
+
+        if ($connection->user->refresh_token === null) {
+            throw new LoginExpired;
+        }
 
         $name = $this->clean(request()->route('channel'));
 
